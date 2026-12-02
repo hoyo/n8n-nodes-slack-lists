@@ -1,6 +1,7 @@
 import type {
 	IDataObject,
 	IExecuteFunctions,
+	IHttpRequestOptions,
 	ILoadOptionsFunctions,
 	IPollFunctions,
 } from 'n8n-workflow';
@@ -53,11 +54,19 @@ export async function getListInfo(
 	this: IExecuteFunctions | ILoadOptionsFunctions | IPollFunctions,
 	listId: string,
 	cache?: Map<string, ListInfo>,
+	requestOptions?: Pick<IHttpRequestOptions, 'timeout'>,
 ): Promise<ListInfo> {
 	const cached = cache?.get(listId);
 	if (cached) return cached;
 
-	const response = await slackApiRequest.call(this, 'GET', '/files.info', {}, { file: listId });
+	const response = await slackApiRequest.call(
+		this,
+		'GET',
+		'/files.info',
+		{},
+		{ file: listId },
+		requestOptions,
+	);
 	const file = response.file as IDataObject | undefined;
 	const metadata = file?.list_metadata as IDataObject | undefined;
 

@@ -1,7 +1,11 @@
 import type { IDataObject, IPollFunctions } from 'n8n-workflow';
 import { NodeApiError } from 'n8n-workflow';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildListUpdateOutput, SlackListsTrigger } from '../SlackListsTrigger.node';
+import {
+	buildListUpdateOutput,
+	POLL_REQUEST_TIMEOUT_MS,
+	SlackListsTrigger,
+} from '../SlackListsTrigger.node';
 import { slackApiRequest } from '../shared/transport';
 
 vi.mock('../shared/transport', () => ({
@@ -56,6 +60,19 @@ describe('SlackListsTrigger.poll', () => {
 	beforeEach(() => {
 		vi.mocked(slackApiRequest).mockReset();
 		vi.mocked(slackApiRequest).mockResolvedValue(fileResponse() as never);
+	});
+
+	it('bounds the files.info request with the poll timeout', async () => {
+		const { ctx } = makeCtx('trigger', {});
+		await poll(ctx);
+		expect(POLL_REQUEST_TIMEOUT_MS).toBe(10_000);
+		expect(slackApiRequest).toHaveBeenCalledWith(
+			'GET',
+			'/files.info',
+			{},
+			{ file: LIST_ID },
+			{ timeout: POLL_REQUEST_TIMEOUT_MS },
+		);
 	});
 
 	it('records the baseline and does not fire on the first poll', async () => {

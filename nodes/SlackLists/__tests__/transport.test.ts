@@ -41,6 +41,21 @@ describe('slackApiRequest', () => {
 		);
 	});
 
+	it('passes a request timeout through to the HTTP helper', async () => {
+		const { ctx, request } = makeCtx([{ ok: true }]);
+		await slackApiRequest.call(ctx, 'GET', '/files.info', {}, { file: 'F01' }, { timeout: 10_000 });
+		expect(request).toHaveBeenCalledWith(
+			'slackApi',
+			expect.objectContaining({ url: 'https://slack.com/api/files.info', timeout: 10_000 }),
+		);
+	});
+
+	it('sets no timeout unless one is given', async () => {
+		const { ctx, request } = makeCtx([{ ok: true }]);
+		await slackApiRequest.call(ctx, 'GET', '/files.info');
+		expect(request.mock.calls[0][1]).not.toHaveProperty('timeout');
+	});
+
 	it('throws a NodeApiError with the needed scope on missing_scope', async () => {
 		const { ctx } = makeCtx([{ ok: false, error: 'missing_scope', needed: 'lists:read' }]);
 		await expect(slackApiRequest.call(ctx, 'GET', '/slackLists.items.list')).rejects.toThrow(
