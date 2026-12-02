@@ -37,6 +37,13 @@ describe('isTransientError', () => {
 		expect(isTransientError(error)).toBe(false);
 	});
 
+	it('treats a request timeout from the HTTP helper as transient', () => {
+		// axios reports an exceeded `timeout` option as ECONNABORTED, and
+		// slackApiRequest wraps whatever the helper throws in a NodeApiError.
+		const error = new NodeApiError(node, networkError('ECONNABORTED'));
+		expect(isTransientError(error)).toBe(true);
+	});
+
 	it("does not retry Slack's own error responses", () => {
 		const error = new NodeApiError(node, { ok: false, error: 'invalid_auth' });
 		expect(isTransientError(error)).toBe(false);

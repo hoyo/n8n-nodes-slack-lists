@@ -13,6 +13,16 @@ import { getListInfo } from './shared/schema';
 import { toIsoString } from './shared/utils';
 
 /**
+ * Per-request timeout for the poll. On n8n's durable scheduler (the default for
+ * poll triggers since n8n 2.50) a poll that runs past N8N_SCHEDULER_POLL_TIMEOUT
+ * (45 s by default) is abandoned with only a log line, never reaching the error
+ * workflow. Without a timeout a stalled connection to Slack can do exactly that.
+ * Ten seconds keeps the worst case of three attempts plus the waits between them
+ * (3 × 10 s + 2 × 5 s = 40 s) inside that limit.
+ */
+export const POLL_REQUEST_TIMEOUT_MS = 10_000;
+
+/**
  * Builds the trigger's output item from a raw files.info `file` object.
  * `updated` is the effective last-update timestamp used for change detection,
  * i.e. Math.max(file.updated, file.edit_timestamp) in unix seconds.
@@ -27,7 +37,6 @@ export function buildListUpdateOutput(file: IDataObject, currentMaxTs: number): 
 	};
 }
 
-// eslint-disable-next-line @n8n/community-nodes/node-usable-as-tool -- trigger nodes cannot be invoked as AI tools, and the property only accepts `true`
 export class SlackListsTrigger implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Slack Lists Trigger',
@@ -64,7 +73,10 @@ export class SlackListsTrigger implements INodeType {
 		// A polling trigger gets no second chance from n8n: any error here goes
 		// straight to the error workflow, so a one-off network blip would page the
 		// user. Absorb those here; Slack's own error responses still surface at once.
-		const { file } = await retryOnTransientError(async () => await getListInfo.call(this, listId));
+		const { file } = await retryOnTransientError(
+			async () =>
+				await getListInfo.call(this, listId, undefined, { timeout: POLL_REQUEST_TIMEOUT_MS }),
+		);
 		const currentMaxTs = Math.max(Number(file.updated ?? 0), Number(file.edit_timestamp ?? 0));
 		const output = buildListUpdateOutput(file, currentMaxTs);
 

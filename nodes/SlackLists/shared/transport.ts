@@ -29,6 +29,7 @@ export async function slackApiRequest(
 	endpoint: string,
 	body: IDataObject = {},
 	qs: IDataObject = {},
+	requestOptions: Pick<IHttpRequestOptions, 'timeout'> = {},
 ): Promise<IDataObject> {
 	const options: IHttpRequestOptions = {
 		method,
@@ -36,6 +37,7 @@ export async function slackApiRequest(
 		body: Object.keys(body).length ? body : undefined,
 		qs: Object.keys(qs).length ? qs : undefined,
 		json: true,
+		...requestOptions,
 	};
 
 	let response: IDataObject;
