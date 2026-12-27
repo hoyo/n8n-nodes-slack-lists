@@ -163,7 +163,7 @@ Notes on column values:
 
 - **Select** columns accept and return the option *value* (e.g. `day_1`, `OptXXXXXX`), which you can pick from the dropdown in the mapping UI
 - **User / Channel** columns accept IDs (`U…` / `C…`); multi-value columns accept comma-separated IDs or arrays
-- **Date** columns accept anything `new Date()` can parse and are sent as `YYYY-MM-DD`
+- **Date** columns accept anything `new Date()` can parse and are sent as `YYYY-MM-DD`, keeping the date in the value's own timezone
 
 ## Using as an AI Agent tool
 

@@ -1,5 +1,5 @@
 import type { IDataObject, IExecuteFunctions } from 'n8n-workflow';
-import { NodeOperationError } from 'n8n-workflow';
+import { NodeOperationError, validateFieldType } from 'n8n-workflow';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	buildCells,
@@ -61,6 +61,29 @@ describe('buildCellValue', () => {
 	it('converts numbers and ratings to numeric arrays', () => {
 		expect(buildCellValue(column({ type: 'number' }), '42')).toEqual({ number: [42] });
 		expect(buildCellValue(column({ type: 'rating' }), 3)).toEqual({ rating: [3] });
+	});
+
+	it.each(['Asia/Tokyo', 'UTC', 'America/Los_Angeles'])(
+		'keeps the date of resourceMapper DateTime values in %s',
+		(timezone) => {
+			vi.stubEnv('TZ', timezone);
+			try {
+				const result = validateFieldType('date', '2026-12-27', 'dateTime');
+				if (!result.valid) throw new Error(result.errorMessage);
+				expect(result.newValue).not.toBeTypeOf('string');
+				expect(buildCellValue(column({ type: 'date' }), result.newValue)).toEqual({
+					date: ['2026-12-27'],
+				});
+			} finally {
+				vi.unstubAllEnvs();
+			}
+		},
+	);
+
+	it('keeps the date as written in strings with a UTC offset', () => {
+		expect(buildCellValue(column({ type: 'date' }), '2026-12-27T00:00:00.000+09:00')).toEqual({
+			date: ['2026-12-27'],
+		});
 	});
 
 	it('formats date columns as YYYY-MM-DD', () => {

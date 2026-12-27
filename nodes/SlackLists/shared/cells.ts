@@ -31,10 +31,25 @@ function toArray(value: unknown): unknown[] {
 	return [value];
 }
 
+interface DateTimeLike {
+	toISODate(): string | null;
+}
+
+function isDateTimeLike(value: unknown): value is DateTimeLike {
+	return typeof (value as DateTimeLike | null)?.toISODate === 'function';
+}
+
+/**
+ * Keeps the calendar date in the value's own timezone. Going through UTC would
+ * shift it: n8n's resourceMapper turns "2026-12-27" into a Luxon DateTime at local
+ * midnight, which is still the 26th in UTC for timezones ahead of it.
+ */
 function toDateString(value: unknown): string {
+	if (isDateTimeLike(value)) return value.toISODate() ?? String(value);
 	const date = new Date(value as string);
 	if (isNaN(date.getTime())) return String(value);
-	return date.toISOString().slice(0, 10);
+	const writtenDate = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.exec(value)?.[0];
+	return writtenDate || date.toISOString().slice(0, 10);
 }
 
 function toUnixTimestamp(value: unknown): number {
