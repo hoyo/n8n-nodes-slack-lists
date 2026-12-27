@@ -115,6 +115,10 @@ jobs:
         # increment made explicit. npm.publish stays off — the next step handles
         # publishing so that it goes through the CLI's provenance path.
         #
+        # git.changelog deliberately differs from the CLI, which passes
+        # --unreleased: that adds unreleased changes on top of the full history,
+        # so every GitHub release would repeat the notes of all earlier versions.
+        #
         # release-it stays a devDependency (the CLI shells out to it for local
         # releases) and npx resolves node_modules/.bin before the registry, so
         # this runs that pinned version. auto-changelog is deliberately not a
@@ -129,7 +133,7 @@ jobs:
             --git.commit \
             --git.tag \
             --git.push \
-            --git.changelog='npx auto-changelog --stdout --unreleased --commit-limit false -u --hide-credit' \
+            --git.changelog='npx auto-changelog --stdout --unreleased-only --commit-limit false --hide-credit' \
             --github.release \
             --hooks.before:init='npm run lint && npm run build' \
             --hooks.after:bump='npx auto-changelog -p' \
